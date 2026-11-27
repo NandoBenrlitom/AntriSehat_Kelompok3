@@ -20,6 +20,12 @@ pipeline {
         stage('Test') {
             steps {
                 bat 'docker build --target test -t %IMAGE%:test .'
+                bat 'docker run --rm -v "%CD%":/reports %IMAGE%:test pytest --junitxml=/reports/report.xml'
+            }
+            post {
+                always {
+                    junit 'report.xml'
+                }
             }
         }
         stage('Build Image') {
@@ -46,8 +52,7 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 bat '''
-                    timeout /t 15 /nobreak >nul
-                    powershell -Command "try { Invoke-RestMethod -Uri 'http://localhost:8000/health' -Method Get } catch { exit 1 }"
+                    powershell -Command "Start-Sleep -Seconds 15; try { Invoke-RestMethod -Uri 'http://localhost:8000/health' -Method Get } catch { exit 1 }"
                 '''
             }
         }
