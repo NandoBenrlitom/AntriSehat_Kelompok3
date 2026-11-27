@@ -58,3 +58,54 @@ def test_get_queue_number():
     res2 = client.post("/queues?poli=Umum")
     assert res2.status_code == 200
     assert res2.json()["nomor_antrean"] == 2
+
+def test_webui_root_serves_indonesian_page():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert 'lang="id"' in response.text
+    assert "AntriSehat" in response.text
+
+def test_login_roles_and_validation():
+    res_pasien = client.post(
+        "/api/login",
+        json={"username": "pasien", "password": "sehat123", "role": "pasien"},
+    )
+    assert res_pasien.status_code == 200
+    assert res_pasien.json()["role"] == "pasien"
+
+    res_petugas = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "admin123", "role": "petugas"},
+    )
+    assert res_petugas.status_code == 200
+    assert res_petugas.json()["role"] == "petugas"
+
+    res_invalid = client.post(
+        "/api/login",
+        json={"username": "admin", "password": "salah", "role": "petugas"},
+    )
+    assert res_invalid.status_code == 401
+
+def test_dashboard_doctors_and_queue_status():
+    docs = client.get("/api/doctors")
+    assert docs.status_code == 200
+    assert len(docs.json()["doctors"]) >= 4
+
+    q_create = client.post("/queues?poli=Anak&nama_pasien=Siti")
+    assert q_create.status_code == 200
+    assert q_create.json()["nama_pasien"] == "Siti"
+
+    q_list = client.get("/api/queues?poli=Anak")
+    assert q_list.status_code == 200
+    items = q_list.json()["queues"]
+    assert len(items) == 1
+    assert items[0]["status"] == "waiting"
+
+    q_update = client.patch(f"/api/queues/{items[0]['id']}/status", json={"status": "called"})
+    assert q_update.status_code == 200
+    assert q_update.json()["status"] == "called"
+
+    dash = client.get("/api/dashboard")
+    assert dash.status_code == 200
+    assert dash.json()["total_antrean_hari_ini"] >= 1
+

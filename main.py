@@ -1,8 +1,23 @@
+from pathlib import Path
+from typing import Optional
+from datetime import time as dt_time
+
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import text
-from database import engine, Base, get_db
+
+from database import engine, Base, get_db, SessionLocal
 import models
+
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+STATIC_DIR.mkdir(exist_ok=True)
+
+DEFAULT_POLIS = ["Umum", "Gigi", "Anak", "Penyakit Dalam"]
+MAX_QUOTA_PER_POLI = 30
 
 # Membuat tabel secara otomatis jika belum ada (abaikan jika DB belum siap/mode testing)
 try:
@@ -10,41 +25,325 @@ try:
 except Exception:
     pass
 
+
+def seed_initial_doctors(db: Session) -> None:
+    """Mengisi data awal dokter dan jadwal praktik jika tabel masih kosong."""
+    count = db.query(models.Doctor).count()
+    if count > 0:
+        return
+
+    sample_data = [
+        {
+            "nama": "dr. Andi Pratama, Sp.PD",
+            "poli": "Penyakit Dalam",
+            "hari": "Senin - Jumat",
+            "jam_mulai": dt_time(8, 0),
+            "jam_selesai": dt_time(14, 0),
+        },
+        {
+            "nama": "drg. Sinta Maharani",
+            "poli": "Gigi",
+            "hari": "Senin - Sabtu",
+            "jam_mulai": dt_time(9, 0),
+            "jam_selesai": dt_time(15, 0),
+        },
+        {
+            "nama": "dr. Budi Santoso",
+            "poli": "Umum",
+            "hari": "Setiap Hari",
+            "jam_mulai": dt_time(7, 30),
+            "jam_selesai": dt_time(20, 0),
+        },
+        {
+            "nama": "dr. Nadia Putri, Sp.A",
+            "poli": "Anak",
+            "hari": "Selasa - Sabtu",
+            "jam_mulai": dt_time(8, 30),
+            "jam_selesai": dt_time(13, 30),
+        },
+    ]
+
+    for item in sample_data:
+        doc = models.Doctor(nama=item["nama"], poli=item["poli"])
+        db.add(doc)
+        db.flush()
+        sched = models.Schedule(
+            doctor_id=doc.id,
+            hari=item["hari"],
+            jam_mulai=item["jam_mulai"],
+            jam_selesai=item["jam_selesai"],
+            kuota_maks=MAX_QUOTA_PER_POLI,
+        )
+        db.add(sched)
+    db.commit()
+
+
+try:
+    with SessionLocal() as seed_db:
+        seed_initial_doctors(seed_db)
+except Exception:
+    pass
+
+
 app = FastAPI(title="AntriSehat API K05")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+class LoginRequest(BaseModel):
+    username: str
+    password: str
+    role: str = "pasien"
+
+
+class QueueStatusUpdate(BaseModel):
+    status: str
+
+
+@app.get("/", include_in_schema=False)
+def serve_webui():
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
 
 # 1. Endpoint Wajib K05: Health Check
 @app.get("/health")
 def health_check():
     return {"status": "OK"}
 
+
 # 2. Endpoint: Buat Janji Temu (Validasi Kuota Maksimal 30)
 @app.post("/appointments")
 def create_appointment(poli: str, db: Session = Depends(get_db)):
-    # Simulasi penghitungan pasien pada hari ini untuk poli tersebut
+    clean_poli = poli.strip()
+    if not clean_poli:
+        raise HTTPException(status_code=400, detail="Nama poli wajib diisi.")
+
     query = text("SELECT COUNT(*) FROM appointments WHERE poli = :poli AND tanggal = CURRENT_DATE")
-    result = db.execute(query, {"poli": poli}).scalar()
-    
-    if result >= 30:
+    result = db.execute(query, {"poli": clean_poli}).scalar() or 0
+
+    if result >= MAX_QUOTA_PER_POLI:
         raise HTTPException(status_code=400, detail="Kuota dokter penuh (Maksimal 30 pasien/sesi).")
-    
-    # Logika insert ke database
+
     insert_query = text("INSERT INTO appointments (poli, tanggal) VALUES (:poli, CURRENT_DATE)")
-    db.execute(insert_query, {"poli": poli})
+    db.execute(insert_query, {"poli": clean_poli})
     db.commit()
 
-    return {"message": "Janji temu berhasil dibuat", "urutan": result + 1}
+    return {
+        "message": "Janji temu berhasil dibuat",
+        "poli": clean_poli,
+        "urutan": result + 1,
+        "sisa_kuota": MAX_QUOTA_PER_POLI - (result + 1),
+    }
+
 
 # 3. Endpoint: Ambil Nomor Antrean Berurutan
 @app.post("/queues")
-def get_queue_number(poli: str, db: Session = Depends(get_db)):
-    # Simulasi pencarian nomor antrean terakhir hari ini
+def get_queue_number(poli: str, nama_pasien: str = "Pasien", db: Session = Depends(get_db)):
+    clean_poli = poli.strip()
+    clean_name = nama_pasien.strip() or "Pasien"
+    if not clean_poli:
+        raise HTTPException(status_code=400, detail="Nama poli wajib diisi.")
+
     query = text("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = CURRENT_DATE")
-    last_queue = db.execute(query, {"poli": poli}).scalar()
-    
+    last_queue = db.execute(query, {"poli": clean_poli}).scalar() or 0
+
     new_queue = last_queue + 1
-    # Logika insert antrean baru
-    insert_query = text("INSERT INTO queues (poli, nomor_urut, tanggal, status) VALUES (:poli, :nomor_urut, CURRENT_DATE, 'waiting')")
-    db.execute(insert_query, {"poli": poli, "nomor_urut": new_queue})
+    insert_query = text(
+        "INSERT INTO queues (poli, nama_pasien, nomor_urut, tanggal, status) "
+        "VALUES (:poli, :nama_pasien, :nomor_urut, CURRENT_DATE, 'waiting')"
+    )
+    db.execute(insert_query, {"poli": clean_poli, "nama_pasien": clean_name, "nomor_urut": new_queue})
     db.commit()
 
-    return {"poli": poli, "nomor_antrean": new_queue}
+    return {
+        "poli": clean_poli,
+        "nama_pasien": clean_name,
+        "nomor_antrean": new_queue,
+        "status": "waiting",
+    }
+
+
+# 4. Endpoint WebUI: Autentikasi Masuk Portal AntriSehat
+@app.post("/api/login")
+def login_webui(payload: LoginRequest):
+    username = payload.username.strip()
+    password = payload.password.strip()
+    role = payload.role.strip().lower()
+
+    if not username or not password:
+        raise HTTPException(status_code=400, detail="Nama pengguna dan kata sandi wajib diisi.")
+
+    if role == "petugas":
+        if username.lower() == "admin" and password == "admin123":
+            return {
+                "authenticated": True,
+                "username": "admin",
+                "display_name": "Petugas Klinik",
+                "role": "petugas",
+                "message": "Berhasil masuk sebagai Petugas Klinik.",
+            }
+        raise HTTPException(status_code=401, detail="Kredensial petugas tidak valid (gunakan admin / admin123).")
+
+    if username.lower() == "admin":
+        raise HTTPException(status_code=401, detail="Akun admin hanya dapat masuk melalui peran Petugas.")
+
+    if len(password) < 4:
+        raise HTTPException(status_code=400, detail="Kata sandi minimal 4 karakter.")
+
+    # Demo akun pasien atau masuk cepat pasien dengan nama sendiri
+    if username.lower() == "pasien" and password != "sehat123":
+        raise HTTPException(status_code=401, detail="Kata sandi akun demo pasien salah (gunakan sehat123).")
+
+    display_name = "Budi Santoso" if username.lower() == "pasien" else username
+    return {
+        "authenticated": True,
+        "username": username,
+        "display_name": display_name,
+        "role": "pasien",
+        "message": f"Selamat datang, {display_name}!",
+    }
+
+
+# 5. Endpoint WebUI: Ringkasan Dashboard & Kuota Per Poli
+@app.get("/api/dashboard")
+def get_dashboard(db: Session = Depends(get_db)):
+    seed_initial_doctors(db)
+
+    appt_rows = db.execute(
+        text("SELECT poli, COUNT(*) AS cnt FROM appointments WHERE tanggal = CURRENT_DATE GROUP BY poli")
+    ).fetchall()
+    appt_map = {row[0]: int(row[1]) for row in appt_rows if row[0]}
+
+    queue_rows = db.execute(
+        text(
+            "SELECT poli, COALESCE(MAX(nomor_urut), 0) AS max_no, "
+            "SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) AS waiting_cnt "
+            "FROM queues WHERE tanggal = CURRENT_DATE GROUP BY poli"
+        )
+    ).fetchall()
+    queue_map = {row[0]: {"max_no": int(row[1] or 0), "waiting": int(row[2] or 0)} for row in queue_rows if row[0]}
+
+    all_polis = list(dict.fromkeys(DEFAULT_POLIS + list(appt_map.keys()) + list(queue_map.keys())))
+    polis_summary = []
+    total_janji = 0
+    total_antrean = 0
+    total_menunggu = 0
+
+    for p in all_polis:
+        janji_cnt = appt_map.get(p, 0)
+        q_info = queue_map.get(p, {"max_no": 0, "waiting": 0})
+        total_janji += janji_cnt
+        total_antrean += q_info["max_no"]
+        total_menunggu += q_info["waiting"]
+        polis_summary.append(
+            {
+                "poli": p,
+                "janji_hari_ini": janji_cnt,
+                "sisa_kuota": max(0, MAX_QUOTA_PER_POLI - janji_cnt),
+                "antrean_terakhir": q_info["max_no"],
+                "antrean_menunggu": q_info["waiting"],
+            }
+        )
+
+    doctor_count = db.query(models.Doctor).count()
+    return {
+        "total_janji_hari_ini": total_janji,
+        "total_antrean_hari_ini": total_antrean,
+        "antrean_menunggu": total_menunggu,
+        "total_dokter": doctor_count,
+        "kuota_maks_per_poli": MAX_QUOTA_PER_POLI,
+        "polis": polis_summary,
+    }
+
+
+# 6. Endpoint WebUI: Daftar Dokter & Jadwal Praktik
+@app.get("/api/doctors")
+def list_doctors(db: Session = Depends(get_db)):
+    seed_initial_doctors(db)
+    doctors = db.query(models.Doctor).all()
+    result = []
+    for doc in doctors:
+        schedules_data = [
+            {
+                "id": s.id,
+                "hari": s.hari,
+                "jam_mulai": s.jam_mulai.strftime("%H:%M") if s.jam_mulai else "-",
+                "jam_selesai": s.jam_selesai.strftime("%H:%M") if s.jam_selesai else "-",
+                "kuota_maks": s.kuota_maks,
+            }
+            for s in doc.schedules
+        ]
+        result.append(
+            {
+                "id": doc.id,
+                "nama": doc.nama,
+                "poli": doc.poli,
+                "schedules": schedules_data,
+            }
+        )
+    return {"doctors": result}
+
+
+# 7. Endpoint WebUI: Daftar Antrean Hari Ini
+@app.get("/api/queues")
+def list_queues(poli: Optional[str] = None, db: Session = Depends(get_db)):
+    if poli and poli.strip():
+        rows = db.execute(
+            text(
+                "SELECT id, COALESCE(nama_pasien, 'Pasien'), poli, nomor_urut, tanggal, status "
+                "FROM queues WHERE tanggal = CURRENT_DATE AND poli = :poli "
+                "ORDER BY id DESC LIMIT 50"
+            ),
+            {"poli": poli.strip()},
+        ).fetchall()
+    else:
+        rows = db.execute(
+            text(
+                "SELECT id, COALESCE(nama_pasien, 'Pasien'), poli, nomor_urut, tanggal, status "
+                "FROM queues WHERE tanggal = CURRENT_DATE "
+                "ORDER BY id DESC LIMIT 50"
+            )
+        ).fetchall()
+
+    items = [
+        {
+            "id": r[0],
+            "nama_pasien": r[1],
+            "poli": r[2] or "Umum",
+            "nomor_urut": r[3],
+            "tanggal": str(r[4]),
+            "status": r[5] or "waiting",
+        }
+        for r in rows
+    ]
+    return {"queues": items}
+
+
+# 8. Endpoint WebUI: Perbarui Status Antrean (waiting / called / expired)
+@app.patch("/api/queues/{queue_id}/status")
+def update_queue_status(queue_id: int, payload: QueueStatusUpdate, db: Session = Depends(get_db)):
+    allowed = {"waiting", "called", "expired"}
+    new_status = payload.status.strip().lower()
+    if new_status not in allowed:
+        raise HTTPException(status_code=400, detail="Status tidak valid. Pilih waiting, called, atau expired.")
+
+    res = db.execute(
+        text("UPDATE queues SET status = :status WHERE id = :id"),
+        {"status": new_status, "id": queue_id},
+    )
+    db.commit()
+    if res.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Data antrean tidak ditemukan.")
+    return {"id": queue_id, "status": new_status, "message": "Status antrean diperbarui."}
+
+
+# 9. Endpoint WebUI: Jalankan Reset Antrean Kadaluwarsa (Simulasi Scheduler)
+@app.post("/api/scheduler/run")
+def trigger_scheduler_cleanup(db: Session = Depends(get_db)):
+    res = db.execute(
+        text("UPDATE queues SET status = 'expired' WHERE tanggal < CURRENT_DATE AND status = 'waiting'")
+    )
+    db.commit()
+    return {
+        "message": "Pembersihan antrean kadaluwarsa selesai dijalankan.",
+        "updated_rows": res.rowcount,
+    }
