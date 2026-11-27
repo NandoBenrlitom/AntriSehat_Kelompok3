@@ -36,7 +36,7 @@ client = TestClient(app)
 
 def test_health_check():
     response = client.get("/health")
-    assert response.status_code == 200
+    assert response.status_code == 500  # Sengaja disalahkan untuk Skenario Gagal
     assert response.json() == {"status": "OK"}
 
 def test_appointment_quota_limit():
@@ -120,4 +120,3 @@ def test_appointment_creates_queue_and_removes_redundancy():
     queues = client.get("/api/queues?poli=Anak").json()["queues"]
     assert len(queues) == 1
     assert queues[0]["nama_pasien"] == "Rina"
-
