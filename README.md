@@ -167,17 +167,12 @@ Pengguna buka http://localhost:8000
        │      GET /api/doctors    (daftar dokter & jadwal praktik)
        │      GET /api/queues     (daftar antrean aktif hari ini)
        │
-       ├──► Mode 1: Buat Janji Temu
-       │      POST /appointments?poli=X
+       ├──► Buat Janji Temu (Terpadu)
+       │      POST /appointments?poli=X&nama_pasien=Y
        │      ├── SELECT COUNT(*) FROM appointments WHERE poli=X AND tanggal=CURRENT_DATE
        │      ├── Jika jumlah >= 30 → Tolak dengan HTTP 400 ("Kuota dokter penuh")
-       │      └── Jika < 30 → INSERT baris baru → Tampilkan modal Tiket Janji Temu
-       │
-       ├──► Mode 2: Ambil Nomor Antrean
-       │      POST /queues?poli=X&nama_pasien=Y
-       │      ├── SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli=X AND tanggal=CURRENT_DATE
-       │      ├── Hitung new_queue = last_queue + 1
-       │      └── INSERT status='waiting' → Tampilkan modal Tiket Nomor Antrean
+       │      └── Jika < 30 → INSERT appointments + INSERT queues (nomor_urut = last + 1, status='waiting')
+       │                    → Tampilkan modal Tiket Nomor Antrean & Janji Temu
        │
        └──► Mode Petugas Klinik (khusus akun admin)
               ├── PATCH /api/queues/{id}/status  (ubah status ke 'called' / 'expired')
@@ -435,7 +430,7 @@ test_main.py::test_dashboard_doctors_and_queue_status  PASSED  [100%]
 | :---: | :--- | :--- | :--- |
 | `GET` | `/` | — | Menyajikan halaman WebUI AntriSehat (`static/index.html`) |
 | `GET` | `/health` | — | Health check liveness probe (`{"status": "OK"}`) |
-| `POST` | `/appointments` | Query: `poli` *(string)* | Buat janji temu; maksimal 30 pasien/poli/hari |
+| `POST` | `/appointments` | Query: `poli` *(string)*, `nama_pasien` *(opsional)* | Buat janji temu (maks 30/poli/hari) & terbitkan nomor antrean |
 | `POST` | `/queues` | Query: `poli` *(string)*, `nama_pasien` *(opsional)* | Ambil nomor antrean berurutan harian |
 | `POST` | `/api/login` | JSON: `{username, password, role}` | Autentikasi WebUI peran `pasien` atau `petugas` |
 | `GET` | `/api/dashboard` | — | Ringkasan total janji temu, antrean, & sisa kuota per poli |

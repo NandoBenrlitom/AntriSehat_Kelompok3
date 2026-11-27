@@ -109,3 +109,15 @@ def test_dashboard_doctors_and_queue_status():
     assert dash.status_code == 200
     assert dash.json()["total_antrean_hari_ini"] >= 1
 
+def test_appointment_creates_queue_and_removes_redundancy():
+    res = client.post("/appointments?poli=Anak&nama_pasien=Rina")
+    assert res.status_code == 200
+    payload = res.json()
+    assert payload["urutan"] == 1
+    assert payload["nomor_antrean"] == 1
+    assert payload["nama_pasien"] == "Rina"
+
+    queues = client.get("/api/queues?poli=Anak").json()["queues"]
+    assert len(queues) == 1
+    assert queues[0]["nama_pasien"] == "Rina"
+

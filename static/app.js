@@ -546,15 +546,6 @@ function setupAppInteractions() {
     document.getElementById("buat-janji").scrollIntoView({ behavior: "smooth" });
   });
 
-  bookingForm.querySelectorAll('input[name="booking_mode"]').forEach((radio) => {
-    radio.addEventListener("change", () => {
-      const mode = radio.value;
-      bookingSubmitBtn.textContent =
-        mode === "appointment" ? "Buat Janji Temu Sekarang" : "Ambil Nomor Antrean Sekarang";
-      hideFeedback(bookingFeedback);
-    });
-  });
-
   poliSelect.addEventListener("change", updateSelectedPoliQuotaBanner);
   filterPoliSelect.addEventListener("change", fetchQueues);
   refreshDataBtn.addEventListener("click", loadAllAppData);
@@ -570,7 +561,6 @@ function setupAppInteractions() {
 
     const namaPasien = patientNameInput.value.trim();
     const poli = poliSelect.value;
-    const mode = bookingForm.querySelector('input[name="booking_mode"]:checked')?.value || "appointment";
 
     if (!namaPasien) {
       setFieldInvalid(patientNameInput, true);
@@ -584,50 +574,36 @@ function setupAppInteractions() {
     bookingSubmitBtn.textContent = "Menyimpan...";
 
     try {
-      if (mode === "appointment") {
-        const res = await fetch(`/appointments?poli=${encodeURIComponent(poli)}`, { method: "POST" });
-        const data = await res.json();
-        if (!res.ok) {
-          showFeedback(bookingFeedback, data.detail || "Gagal membuat janji temu.", "error");
-          return;
-        }
-        showFeedback(
-          bookingFeedback,
-          `Berhasil! Janji temu Poli ${poli} tercatat pada urutan ke-${data.urutan}.`,
-          "success"
-        );
-        openTicketModal({
-          subtitle: "Janji temu Anda telah tervalidasi dan tercatat pada kuota hari ini.",
-          label: "Urutan Janji Temu",
-          number: data.urutan,
-          patient: namaPasien,
-          poli,
-          statusText: "Terjadwal (Kuota Terkonfirmasi)",
-        });
-      } else {
-        const res = await fetch(
-          `/queues?poli=${encodeURIComponent(poli)}&nama_pasien=${encodeURIComponent(namaPasien)}`,
-          { method: "POST" }
-        );
-        const data = await res.json();
-        if (!res.ok) {
-          showFeedback(bookingFeedback, data.detail || "Gagal mengambil nomor antrean.", "error");
-          return;
-        }
-        showFeedback(
-          bookingFeedback,
-          `Nomor antrean #${data.nomor_antrean} untuk Poli ${poli} berhasil diterbitkan.`,
-          "success"
-        );
-        openTicketModal({
-          subtitle: "Nomor antrean Anda aktif untuk pemeriksaan hari ini.",
-          label: "Nomor Antrean Anda",
-          number: data.nomor_antrean,
-          patient: data.nama_pasien,
-          poli: data.poli,
-          statusText: "Menunggu Panggilan",
-        });
+      const res = await fetch(
+        `/appointments?poli=${encodeURIComponent(poli)}&nama_pasien=${encodeURIComponent(namaPasien)}`,
+        { method: "POST" }
+      );
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
       }
+
+      if (!res.ok) {
+        showFeedback(bookingFeedback, data.detail || `Gagal membuat janji temu (HTTP ${res.status}).`, "error");
+        return;
+      }
+
+      const nomorAntrean = data.nomor_antrean ?? data.urutan;
+      showFeedback(
+        bookingFeedback,
+        `Berhasil! Janji temu Poli ${poli} tercatat dengan nomor antrean #${nomorAntrean}.`,
+        "success"
+      );
+      openTicketModal({
+        subtitle: "Janji temu Anda telah tervalidasi dan nomor antrean Anda aktif untuk hari ini.",
+        label: "Nomor Antrean Anda",
+        number: nomorAntrean,
+        patient: data.nama_pasien || namaPasien,
+        poli,
+        statusText: "Terjadwal • Menunggu Panggilan",
+      });
       await loadAllAppData();
     } catch {
       showFeedback(bookingFeedback, "Terjadi kesalahan jaringan saat menghubungi server.", "error");

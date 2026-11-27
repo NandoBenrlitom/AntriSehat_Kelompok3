@@ -412,13 +412,13 @@
         </div>
       </section>
 
-      <!-- 4. BUAT JANJI TEMU & AMBIL NOMOR ANTREAN ("MAKE APPOINTMENT") -->
+      <!-- 4. BUAT JANJI TEMU ("MAKE APPOINTMENT") -->
       <section id="buat-janji" class="section">
         <div class="container">
           <div class="section-header">
-            <h2 id="booking-heading">Buat Janji Temu &amp; Ambil Antrean</h2>
+            <h2 id="booking-heading">Buat Janji Temu</h2>
             <p>
-              Pilih layanan yang Anda butuhkan: reservasi janji temu (validasi kuota 30/hari) atau ambil nomor antrean poli berurutan hari ini.
+              Daftarkan kunjungan poliklinik Anda hari ini. Sistem otomatis memvalidasi kuota maksimal 30 pasien/poli dan menerbitkan nomor antrean Anda.
             </p>
           </div>
 
@@ -426,26 +426,6 @@
             <div id="booking-feedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
 
             <form id="booking-form" aria-labelledby="booking-heading" novalidate>
-              <fieldset class="booking-mode-fieldset">
-                <legend class="visually-hidden">Pilih Jenis Pendaftaran</legend>
-                <div class="booking-mode-grid">
-                  <div class="booking-mode-item">
-                    <input type="radio" id="mode-appointment" name="booking_mode" value="appointment" checked>
-                    <label for="mode-appointment">
-                      <span class="booking-mode-title">Buat Janji Temu</span>
-                      <span class="booking-mode-desc">Menggunakan validasi kuota maksimal 30 pasien/poli/hari</span>
-                    </label>
-                  </div>
-                  <div class="booking-mode-item">
-                    <input type="radio" id="mode-queue" name="booking_mode" value="queue">
-                    <label for="mode-queue">
-                      <span class="booking-mode-title">Ambil Nomor Antrean</span>
-                      <span class="booking-mode-desc">Mendapatkan nomor urut berurutan otomatis hari ini</span>
-                    </label>
-                  </div>
-                </div>
-              </fieldset>
-
               <div class="quota-status-strip">
                 <div>
                   <strong id="selected-poli-quota-text">Poli Umum — Sisa Kuota Hari Ini: 30 / 30 pasien</strong>
@@ -598,9 +578,9 @@
             <h2 id="faq-heading" class="faq-heading">Pertanyaan yang Sering Diajukan seputar AntriSehat</h2>
 
             <details open>
-              <summary>Apa perbedaan Buat Janji Temu dan Ambil Nomor Antrean?</summary>
+              <summary>Apa yang didapatkan setelah membuat janji temu?</summary>
               <div class="accordion-body">
-                <strong>Buat Janji Temu</strong> memvalidasi batas kuota maksimal 30 pasien per poli per hari melalui endpoint <code>/appointments</code>. Jika kuota sudah 30, sistem otomatis menolak pendaftaran baru. Sedangkan <strong>Ambil Nomor Antrean</strong> menerbitkan nomor urut harian berurutan pada endpoint <code>/queues</code>.
+                Saat Anda menekan <strong>Buat Janji Temu Sekarang</strong>, sistem otomatis memvalidasi batas kuota maksimal 30 pasien per poli per hari dan langsung menerbitkan <strong>nomor antrean berurutan</strong> Anda untuk hari ini.
               </div>
             </details>
 

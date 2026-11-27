@@ -22,6 +22,10 @@ MAX_QUOTA_PER_POLI = 30
 # Membuat tabel secara otomatis jika belum ada (abaikan jika DB belum siap/mode testing)
 try:
     models.Base.metadata.create_all(bind=engine)
+    if engine.dialect.name == "postgresql":
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE queues ADD COLUMN IF NOT EXISTS nama_pasien VARCHAR(100) DEFAULT 'Pasien'"))
+            conn.execute(text("ALTER TABLE queues ADD COLUMN IF NOT EXISTS schedule_id INTEGER"))
 except Exception:
     pass
 
@@ -110,10 +114,11 @@ def health_check():
     return {"status": "OK"}
 
 
-# 2. Endpoint: Buat Janji Temu (Validasi Kuota Maksimal 30)
+# 2. Endpoint: Buat Janji Temu (Validasi Kuota Maksimal 30 + Terbitkan Nomor Antrean)
 @app.post("/appointments")
-def create_appointment(poli: str, db: Session = Depends(get_db)):
+def create_appointment(poli: str, nama_pasien: str = "Pasien", db: Session = Depends(get_db)):
     clean_poli = poli.strip()
+    clean_name = nama_pasien.strip() or "Pasien"
     if not clean_poli:
         raise HTTPException(status_code=400, detail="Nama poli wajib diisi.")
 
@@ -123,14 +128,31 @@ def create_appointment(poli: str, db: Session = Depends(get_db)):
     if result >= MAX_QUOTA_PER_POLI:
         raise HTTPException(status_code=400, detail="Kuota dokter penuh (Maksimal 30 pasien/sesi).")
 
-    insert_query = text("INSERT INTO appointments (poli, tanggal) VALUES (:poli, CURRENT_DATE)")
-    db.execute(insert_query, {"poli": clean_poli})
+    db.execute(text("INSERT INTO appointments (poli, tanggal) VALUES (:poli, CURRENT_DATE)"), {"poli": clean_poli})
+
+    last_queue = (
+        db.execute(
+            text("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = CURRENT_DATE"),
+            {"poli": clean_poli},
+        ).scalar()
+        or 0
+    )
+    new_queue = last_queue + 1
+    db.execute(
+        text(
+            "INSERT INTO queues (poli, nama_pasien, nomor_urut, tanggal, status) "
+            "VALUES (:poli, :nama_pasien, :nomor_urut, CURRENT_DATE, 'waiting')"
+        ),
+        {"poli": clean_poli, "nama_pasien": clean_name, "nomor_urut": new_queue},
+    )
     db.commit()
 
     return {
         "message": "Janji temu berhasil dibuat",
         "poli": clean_poli,
+        "nama_pasien": clean_name,
         "urutan": result + 1,
+        "nomor_antrean": new_queue,
         "sisa_kuota": MAX_QUOTA_PER_POLI - (result + 1),
     }
 
