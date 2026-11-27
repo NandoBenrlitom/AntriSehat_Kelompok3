@@ -30,7 +30,7 @@ pipeline {
         stage('Push Image') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                    bat 'echo %PASS% | docker login -u %USER% --password-stdin'
+                    bat 'echo %PASS%| docker login -u %USER% --password-stdin'
                     bat 'docker push %IMAGE%:%TAG% && docker push %IMAGE%:latest'
                 }
             }
