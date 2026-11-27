@@ -36,16 +36,16 @@ client = TestClient(app)
 
 def test_health_check():
     response = client.get("/health")
-    assert response.status_code == 500  # Sengaja disalahkan untuk Skenario Gagal
+    assert response.status_code == 200  
     assert response.json() == {"status": "OK"}
 
 def test_appointment_quota_limit():
-    # Menembak endpoint 30 kali untuk mengisi kuota
+
     for _ in range(30):
         res = client.post("/appointments?poli=Gigi")
         assert res.status_code == 200
 
-    # Request ke-31 harus ditolak (HTTP 400)
+    
     response = client.post("/appointments?poli=Gigi")
     assert response.status_code == 400
     assert "Kuota dokter penuh" in response.json()["detail"]
