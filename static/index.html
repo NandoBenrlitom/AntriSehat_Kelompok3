@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AntriSehat — Sistem Antrean &amp; Janji Temu Klinik</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+  <!-- =========================================================
+       GERBANG MASUK (LOGIN VIEW)
+       ========================================================= -->
+  <main id="login-view" class="login-shell">
+    <section class="login-card" aria-labelledby="login-heading">
+      <div class="login-visual">
+        <div>
+          <a href="#" class="brand-logo" aria-label="Beranda AntriSehat">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"></path>
+              </svg>
+            </span>
+            <span>ANTRI<span class="brand-accent">SEHAT</span></span>
+          </a>
+
+          <h1>Layanan Kesehatan Tertib, Tanpa Antre Lama.</h1>
+          <p>Masuk ke portal AntriSehat untuk membuat janji temu dokter, mengambil nomor antrean poli, dan memantau giliran Anda secara real-time.</p>
+        </div>
+
+        <div class="login-illustration-box" aria-hidden="true">
+          <div class="login-illustration-inner">
+            <svg viewBox="0 0 400 220" width="100%" height="auto" role="img" aria-label="Ilustrasi Dokter dan Pasien AntriSehat">
+              <rect x="0" y="0" width="400" height="220" rx="14" fill="#f5fbfa" />
+              <circle cx="330" cy="48" r="36" fill="#f9ebd7" />
+              <circle cx="72" cy="180" r="44" fill="#dbf3f1" />
+              <!-- Card dokter -->
+              <rect x="34" y="34" width="164" height="150" rx="16" fill="#ffffff" stroke="#d9efec" stroke-width="2" />
+              <circle cx="116" cy="84" r="28" fill="#dbf3f1" />
+              <circle cx="116" cy="78" r="14" fill="#1e293b" />
+              <path d="M90 116c0-14 12-22 26-22s26 8 26 22" fill="#26b2a5" />
+              <rect x="64" y="132" width="104" height="10" rx="5" fill="#1e293b" opacity="0.85" />
+              <rect x="78" y="150" width="76" height="8" rx="4" fill="#94a3b8" opacity="0.6" />
+              <!-- Kartu antrean -->
+              <rect x="214" y="54" width="152" height="122" rx="16" fill="#ffffff" stroke="#d9efec" stroke-width="2" />
+              <rect x="232" y="72" width="74" height="18" rx="9" fill="#dbf3f1" />
+              <text x="269" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#167c72">POLI GIGI</text>
+              <text x="290" y="128" text-anchor="middle" font-size="34" font-weight="800" fill="#26b2a5">#01</text>
+              <rect x="234" y="144" width="112" height="14" rx="7" fill="#ecfdf5" />
+              <text x="290" y="154" text-anchor="middle" font-size="9" font-weight="700" fill="#059669">KUOTA TERSEDIA (30/HARI)</text>
+            </svg>
+          </div>
+        </div>
+
+        <ul class="login-highlights">
+          <li>Kuota Maks 30 Pasien/Poli</li>
+          <li>Nomor Antrean Berurutan</li>
+          <li>Reset Harian Otomatis</li>
+        </ul>
+      </div>
+
+      <div class="login-form-pane">
+        <h2 id="login-heading">Masuk ke Portal</h2>
+        <p class="login-subtitle">Silakan pilih peran dan masukkan akun Anda untuk melanjutkan.</p>
+
+        <div id="login-feedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+
+        <form id="login-form" novalidate>
+          <fieldset class="role-fieldset">
+            <legend>Masuk Sebagai</legend>
+            <div class="role-options">
+              <div class="role-choice">
+                <input type="radio" id="role-pasien" name="role" value="pasien" checked>
+                <label for="role-pasien">Pasien</label>
+              </div>
+              <div class="role-choice">
+                <input type="radio" id="role-petugas" name="role" value="petugas">
+                <label for="role-petugas">Petugas Klinik</label>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-field">
+            <label for="login-username">Nama Lengkap / Username <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="login-username"
+              name="username"
+              class="input-control"
+              autocomplete="username"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              aria-describedby="username-hint"
+              required
+            >
+            <span id="username-hint" class="field-hint">Pasien dapat memakai nama sendiri atau akun demo <code>pasien</code>.</span>
+          </div>
+
+          <div class="form-field">
+            <label for="login-password">Kata Sandi <span aria-hidden="true">*</span></label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                class="input-control"
+                autocomplete="current-password"
+                minlength="4"
+                enterkeyhint="done"
+                aria-describedby="password-hint"
+                required
+              >
+              <button
+                type="button"
+                id="toggle-password"
+                class="password-toggle"
+                aria-pressed="false"
+                aria-label="Tampilkan kata sandi"
+              >
+                <svg id="icon-eye" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+              </button>
+            </div>
+            <span id="password-hint" class="field-hint">Minimal 4 karakter.</span>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%;">
+            Masuk ke AntriSehat
+          </button>
+        </form>
+
+        <div class="demo-box">
+          <p class="demo-box-title">Akses Cepat Akun Demo:</p>
+          <div class="demo-actions">
+            <button type="button" id="demo-pasien-btn" class="btn btn-outline btn-sm">
+              Masuk Demo Pasien (pasien / sehat123)
+            </button>
+            <button type="button" id="demo-petugas-btn" class="btn btn-ghost btn-sm">
+              Masuk Petugas (admin / admin123)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PORTAL WEBUI UTAMA (SETELAH LOGIN)
+       ========================================================= -->
+  <div id="app-view" hidden>
+    <header class="site-header" id="site-header">
+      <div class="container header-inner">
+        <a href="#beranda" class="brand-logo" aria-label="AntriSehat Beranda">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+              <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"></path>
+            </svg>
+          </span>
+          <span>ANTRI<span class="brand-accent">SEHAT</span></span>
+        </a>
+
+        <nav class="site-nav" aria-label="Navigasi Utama">
+          <button
+            class="menu-button"
+            type="button"
+            popovertarget="site-menu"
+            popovertargetaction="toggle"
+            aria-controls="site-menu"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+            <span>Menu</span>
+          </button>
+
+          <ul id="site-menu" class="site-menu" popover="auto">
+            <li><a href="#beranda" aria-current="page">Beranda</a></li>
+            <li><a href="#layanan">Layanan</a></li>
+            <li><a href="#dokter">Dokter</a></li>
+            <li><a href="#buat-janji">Janji Temu</a></li>
+            <li><a href="#pantau-antrean">Antrean</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </nav>
+
+        <div class="header-actions">
+          <div class="user-pill" title="Pengguna aktif">
+            <span id="nav-user-name">Pasien</span>
+            <span id="nav-user-role" class="user-role-tag">Pasien</span>
+          </div>
+          <a href="#buat-janji" class="btn btn-primary btn-sm">Buat Janji</a>
+          <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 1. HERO SECTION -->
+      <section id="beranda" class="hero-section">
+        <div class="container hero-grid">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Portal Pasien &amp; Antrean Digital Terintegrasi</span>
+            </div>
+            <h1 class="hero-title">Pelayanan Kesehatan yang Dapat Anda Percaya.</h1>
+            <p class="hero-desc">
+              Daftarkan janji temu dokter secara daring, cek sisa kuota maksimal 30 pasien per poli secara real-time, dan ambil nomor antrean berurutan tanpa harus menunggu lama di klinik.
+            </p>
+            <div class="hero-cta">
+              <a href="#buat-janji" class="btn btn-primary">Buat Janji Temu</a>
+              <a href="#pantau-antrean" class="btn btn-outline">Pantau Antrean</a>
+            </div>
+            <div class="hero-stats" aria-label="Statistik layanan hari ini">
+              <div class="stat-item">
+                <strong id="stat-appointments">0+</strong>
+                <span>Janji Temu Hari Ini</span>
+              </div>
+              <div class="stat-item">
+                <strong id="stat-queues">0+</strong>
+                <span>Nomor Antrean Terbit</span>
+              </div>
+              <div class="stat-item">
+                <strong id="stat-quota">30</strong>
+                <span>Kuota Maks / Poli</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div class="hero-frame-wrap">
+              <div class="hero-visual-card">
+                <svg viewBox="0 0 460 360" width="100%" height="auto" role="img" aria-label="Ilustrasi Dokter memeriksa pasien di klinik AntriSehat">
+                  <defs>
+                    <linearGradient id="clinicBg" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#f2fbfa" />
+                      <stop offset="100%" stop-color="#e5f6f4" />
+                    </linearGradient>
+                  </defs>
+                  <rect width="460" height="360" rx="22" fill="url(#clinicBg)" />
+                  <!-- Jendela klinik -->
+                  <rect x="34" y="28" width="140" height="170" rx="14" fill="#ffffff" opacity="0.85" />
+                  <line x1="104" y1="28" x2="104" y2="198" stroke="#d5efeb" stroke-width="3" />
+                  <line x1="34" y1="112" x2="174" y2="112" stroke="#d5efeb" stroke-width="3" />
+                  <!-- Pasien duduk -->
+                  <rect x="64" y="242" width="110" height="22" rx="10" fill="#26b2a5" opacity="0.25" />
+                  <circle cx="116" cy="148" r="24" fill="#f4dcb9" />
+                  <path d="M96 144c4-18 36-18 40 0" fill="#334155" />
+                  <path d="M84 242v-42c0-16 14-26 32-26s32 10 32 26v42z" fill="#60a5fa" />
+                  <!-- Dokter -->
+                  <circle cx="308" cy="112" r="30" fill="#f4dcb9" />
+                  <path d="M280 108c4-24 52-24 56 0" fill="#475569" />
+                  <path d="M254 270v-86c0-26 24-42 54-42s54 16 54 42v86z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+                  <path d="M292 142l16 32 16-32" fill="none" stroke="#26b2a5" stroke-width="4" stroke-linecap="round" />
+                  <!-- Stetoskop -->
+                  <path d="M284 146c-4 28 8 44 24 44s28-16 24-44" fill="none" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+                  <circle cx="242" cy="186" r="10" fill="#26b2a5" />
+                  <path d="M284 190c-16 10-28 6-42-4" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" />
+                  <!-- Kartu info mengambang -->
+                  <rect x="26" y="276" width="190" height="60" rx="14" fill="#ffffff" stroke="#d5efeb" stroke-width="2" />
+                  <circle cx="56" cy="306" r="14" fill="#dbf3f1" />
+                  <path d="M51 306l4 4 7-8" fill="none" stroke="#1d9a8e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <text x="80" y="301" font-size="11" font-weight="700" fill="#1e293b">Antrean Terjadwal</text>
+                  <text x="80" y="318" font-size="10" fill="#64748b">Maks 30 Pasien / Poli</text>
+                </svg>
+              </div>
+              <div class="hero-floating-badge">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="health-status-text">Server API Aktif • PostgreSQL Terhubung</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. MENGAPA MEMILIH ANTRISEHAT ("WHY CHOOSE US") -->
+      <section id="layanan" class="section section-mint">
+        <div class="container">
+          <div class="section-header">
+            <h2>Mengapa Memilih AntriSehat?</h2>
+            <p>
+              Dirancang khusus untuk ketertiban layanan poliklinik dengan pembatasan kuota otomatis, penomoran harian berurutan, serta pembaruan jadwal real-time.
+            </p>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="icon-badge cyan" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"></path>
+                  <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"></path>
+                  <circle cx="20" cy="10" r="2"></circle>
+                </svg>
+              </div>
+              <h3>Dokter Berpengalaman</h3>
+              <p>
+                Tersedia jadwal praktik terstruktur untuk Poli Umum, Poli Gigi, Poli Anak, dan Poli Penyakit Dalam yang langsung terhubung ke basis data.
+              </p>
+              <a href="#dokter" class="text-link">Lihat jadwal dokter &rarr;</a>
+            </article>
+
+            <article class="feature-card">
+              <div class="icon-badge pink" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                  <path d="M9 16l2 2 4-4"></path>
+                </svg>
+              </div>
+              <h3>Validasi Kuota 30 Pasien</h3>
+              <p>
+                Sistem otomatis membatasi reservasi janji temu maksimal 30 pasien per poli setiap hari agar kualitas pemeriksaan dokter tetap optimal.
+              </p>
+              <a href="#buat-janji" class="text-link">Cek sisa kuota &rarr;</a>
+            </article>
+
+            <article class="feature-card">
+              <div class="icon-badge indigo" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polyline points="12 6 12 12 16 14"></polyline>
+                </svg>
+              </div>
+              <h3>Antrean Harian Otomatis</h3>
+              <p>
+                Nomor antrean diberikan berurutan mulai dari angka 1 setiap harinya, dan layanan scheduler otomatis menandai antrean kemarin sebagai kedaluwarsa.
+              </p>
+              <a href="#pantau-antrean" class="text-link">Pantau antrean &rarr;</a>
+            </article>
+          </div>
+
+          <div class="section-center-cta">
+            <a href="#dokter" class="btn btn-primary">Lihat Semua Poli &amp; Dokter</a>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SOROTAN DOKTER & JADWAL PRAKTIK -->
+      <section id="dokter" class="section">
+        <div class="container">
+          <div class="doctor-tabs" id="doctor-tabs" role="group" aria-label="Pilih poli untuk melihat dokter">
+            <!-- Diisi dinamis oleh app.js -->
+          </div>
+
+          <div class="doctor-grid">
+            <div>
+              <h2 class="doctor-title" id="doctor-name-heading">
+                <span class="highlight">dr. Budi Santoso</span> — Dokter Poli Umum Terpadu
+              </h2>
+              <p id="doctor-desc" style="color: var(--ink-500); margin: 0 0 1.15rem;">
+                Melayani pemeriksaan kesehatan umum, konsultasi gejala harian, dan rujukan spesialis dengan sistem antrean tertib.
+              </p>
+
+              <div class="doctor-meta-row">
+                <span class="meta-chip" id="doctor-schedule-chip">Jadwal: Setiap Hari (07:30 - 20:00)</span>
+                <span class="meta-chip" id="doctor-quota-chip">Kuota Maks: 30 Pasien/Sesi</span>
+              </div>
+
+              <ul class="checklist-grid">
+                <li>
+                  <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Konsultasi Tatap Muka</span>
+                </li>
+                <li>
+                  <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Kuota Terjaga 30/Hari</span>
+                </li>
+                <li>
+                  <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Nomor Urut Otomatis</span>
+                </li>
+                <li>
+                  <svg class="check-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  <span>Pembaruan Real-Time</span>
+                </li>
+              </ul>
+
+              <button type="button" id="doctor-book-btn" class="btn btn-primary">
+                Buat Janji dengan Poli Ini
+              </button>
+            </div>
+
+            <div class="doctor-portrait-frame">
+              <div class="doctor-portrait-card">
+                <svg viewBox="0 0 380 280" width="100%" height="auto" role="img" aria-label="Ilustrasi Dokter Klinik AntriSehat">
+                  <rect width="380" height="280" rx="18" fill="#f6fcfb" />
+                  <circle cx="190" cy="112" r="56" fill="#dbf3f1" />
+                  <circle cx="190" cy="100" r="32" fill="#f4dcb9" />
+                  <path d="M160 94c6-26 54-26 60 0" fill="#1e293b" />
+                  <path d="M120 264v-76c0-32 30-52 70-52s70 20 70 52v76z" fill="#ffffff" stroke="#cbd5e1" stroke-width="2" />
+                  <path d="M168 136l22 44 22-44" fill="none" stroke="#26b2a5" stroke-width="5" stroke-linecap="round" />
+                  <path d="M156 142c-4 36 14 54 34 54s38-18 34-54" fill="none" stroke="#334155" stroke-width="4.5" stroke-linecap="round" />
+                  <rect x="24" y="24" width="116" height="32" rx="16" fill="#ffffff" stroke="#d5efeb" stroke-width="1.5" />
+                  <text id="svg-poli-label" x="82" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#167c72">POLI UMUM</text>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. BUAT JANJI TEMU & AMBIL NOMOR ANTREAN ("MAKE APPOINTMENT") -->
+      <section id="buat-janji" class="section">
+        <div class="container">
+          <div class="section-header">
+            <h2 id="booking-heading">Buat Janji Temu &amp; Ambil Antrean</h2>
+            <p>
+              Pilih layanan yang Anda butuhkan: reservasi janji temu (validasi kuota 30/hari) atau ambil nomor antrean poli berurutan hari ini.
+            </p>
+          </div>
+
+          <div class="booking-card">
+            <div id="booking-feedback" class="form-feedback" role="status" aria-live="polite" hidden></div>
+
+            <form id="booking-form" aria-labelledby="booking-heading" novalidate>
+              <fieldset class="booking-mode-fieldset">
+                <legend class="visually-hidden">Pilih Jenis Pendaftaran</legend>
+                <div class="booking-mode-grid">
+                  <div class="booking-mode-item">
+                    <input type="radio" id="mode-appointment" name="booking_mode" value="appointment" checked>
+                    <label for="mode-appointment">
+                      <span class="booking-mode-title">Buat Janji Temu</span>
+                      <span class="booking-mode-desc">Menggunakan validasi kuota maksimal 30 pasien/poli/hari</span>
+                    </label>
+                  </div>
+                  <div class="booking-mode-item">
+                    <input type="radio" id="mode-queue" name="booking_mode" value="queue">
+                    <label for="mode-queue">
+                      <span class="booking-mode-title">Ambil Nomor Antrean</span>
+                      <span class="booking-mode-desc">Mendapatkan nomor urut berurutan otomatis hari ini</span>
+                    </label>
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="quota-status-strip">
+                <div>
+                  <strong id="selected-poli-quota-text">Poli Umum — Sisa Kuota Hari Ini: 30 / 30 pasien</strong>
+                  <div class="field-hint" id="selected-poli-queue-text">Nomor antrean terakhir hari ini: #0</div>
+                </div>
+                <div class="quota-bar-track" aria-hidden="true">
+                  <div id="quota-bar-fill" class="quota-bar-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div class="booking-fields-grid">
+                <div class="form-field">
+                  <label for="patient-name">Nama Lengkap Pasien <span aria-hidden="true">*</span></label>
+                  <input
+                    type="text"
+                    id="patient-name"
+                    name="nama_pasien"
+                    class="input-control"
+                    autocomplete="name"
+                    required
+                  >
+                </div>
+
+                <div class="form-field">
+                  <label for="poli-select">Pilih Poli Layanan <span aria-hidden="true">*</span></label>
+                  <select id="poli-select" name="poli" class="select-control" required>
+                    <option value="Umum">Poli Umum</option>
+                    <option value="Gigi">Poli Gigi</option>
+                    <option value="Anak">Poli Anak</option>
+                    <option value="Penyakit Dalam">Poli Penyakit Dalam</option>
+                  </select>
+                </div>
+
+                <div class="form-field">
+                  <label for="visit-date">Tanggal Kunjungan</label>
+                  <input
+                    type="text"
+                    id="visit-date"
+                    name="tanggal"
+                    class="input-control"
+                    readonly
+                  >
+                </div>
+
+                <div class="form-field">
+                  <label for="patient-note">Keluhan / Catatan Singkat (Opsional)</label>
+                  <input
+                    type="text"
+                    id="patient-note"
+                    name="catatan"
+                    class="input-control"
+                    placeholder="Contoh: Pemeriksaan rutin / kontrol gigi"
+                  >
+                </div>
+              </div>
+
+              <div class="booking-submit-wrap">
+                <button type="submit" id="booking-submit-btn" class="btn btn-primary">
+                  Buat Janji Temu Sekarang
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. MONITOR ANTREAN & STATUS POLI HARI INI -->
+      <section id="pantau-antrean" class="section section-mint">
+        <div class="container">
+          <div class="section-top-bar">
+            <div>
+              <h2>Status Poli &amp; Antrean Hari Ini</h2>
+              <p>Pantau ketersediaan kuota janji temu dan urutan antrean langsung dari database PostgreSQL.</p>
+            </div>
+            <div class="queue-controls">
+              <button type="button" id="refresh-data-btn" class="btn btn-outline btn-sm">
+                Muat Ulang Data
+              </button>
+              <button type="button" id="run-scheduler-btn" class="btn btn-primary btn-sm" hidden>
+                Jalankan Scheduler Reset
+              </button>
+            </div>
+          </div>
+
+          <div id="poli-cards-grid" class="poli-cards-grid">
+            <!-- Diisi dinamis oleh app.js -->
+          </div>
+
+          <div class="queue-board">
+            <div class="queue-board-head">
+              <h3>Daftar Antrean Aktif Hari Ini</h3>
+              <div class="queue-controls">
+                <label for="filter-poli" class="visually-hidden">Filter berdasarkan poli</label>
+                <select id="filter-poli" class="select-control" style="min-height: 40px; padding: 0.4rem 0.75rem; width: auto;">
+                  <option value="">Semua Poli</option>
+                  <option value="Umum">Poli Umum</option>
+                  <option value="Gigi">Poli Gigi</option>
+                  <option value="Anak">Poli Anak</option>
+                  <option value="Penyakit Dalam">Poli Penyakit Dalam</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-scroll">
+              <table class="queue-table">
+                <thead>
+                  <tr>
+                    <th>No. Urut</th>
+                    <th>Nama Pasien</th>
+                    <th>Poli</th>
+                    <th>Tanggal</th>
+                    <th>Status</th>
+                    <th id="th-petugas-aksi" hidden>Aksi Petugas</th>
+                  </tr>
+                </thead>
+                <tbody id="queue-table-body">
+                  <tr>
+                    <td colspan="6" style="text-align: center; color: var(--ink-500);">Memuat data antrean...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PERTANYAAN UMUM (FAQ ACCORDION) -->
+      <section id="faq" class="section">
+        <div class="container faq-grid">
+          <div class="faq-collage" aria-hidden="true">
+            <div class="collage-tile">
+              <strong>30</strong>
+              <span>Maks. Pasien / Poli / Hari</span>
+            </div>
+            <div class="collage-tile">
+              <strong>4 Poli</strong>
+              <span>Umum, Gigi, Anak, Penyakit Dalam</span>
+            </div>
+            <div class="collage-tile">
+              <strong>#1</strong>
+              <span>Reset Otomatis Setiap Hari</span>
+            </div>
+            <div class="collage-tile">
+              <strong>24/7</strong>
+              <span>Terintegrasi FastAPI &amp; Docker</span>
+            </div>
+          </div>
+
+          <section class="accordion" aria-labelledby="faq-heading">
+            <h2 id="faq-heading" class="faq-heading">Pertanyaan yang Sering Diajukan seputar AntriSehat</h2>
+
+            <details open>
+              <summary>Apa perbedaan Buat Janji Temu dan Ambil Nomor Antrean?</summary>
+              <div class="accordion-body">
+                <strong>Buat Janji Temu</strong> memvalidasi batas kuota maksimal 30 pasien per poli per hari melalui endpoint <code>/appointments</code>. Jika kuota sudah 30, sistem otomatis menolak pendaftaran baru. Sedangkan <strong>Ambil Nomor Antrean</strong> menerbitkan nomor urut harian berurutan pada endpoint <code>/queues</code>.
+              </div>
+            </details>
+
+            <details>
+              <summary>Berapa batas kuota pasien per poli setiap harinya?</summary>
+              <div class="accordion-body">
+                Setiap poli memiliki batas maksimal <strong>30 pasien per sesi/hari</strong> sesuai ketentuan layanan AntriSehat agar dokter dapat memeriksa setiap pasien dengan optimal.
+              </div>
+            </details>
+
+            <details>
+              <summary>Kapan nomor antrean di-reset ulang ke nomor 1?</summary>
+              <div class="accordion-body">
+                Nomor antrean otomatis dimulai dari 1 pada pergantian tanggal harian, dan job <code>scheduler.py</code> memperbarui antrean hari sebelumnya yang masih berstatus <em>waiting</em> menjadi <em>expired</em>.
+              </div>
+            </details>
+
+            <details>
+              <summary>Bagaimana petugas klinik memanggil atau memperbarui status pasien?</summary>
+              <div class="accordion-body">
+                Masuk menggunakan peran <strong>Petugas Klinik</strong> (akun demo <code>admin / admin123</code>), lalu buka tabel <em>Daftar Antrean Aktif Hari Ini</em> untuk menekan tombol <strong>Panggil</strong> atau <strong>Kedaluwarsa</strong> serta menjalankan job scheduler secara langsung.
+              </div>
+            </details>
+          </section>
+        </div>
+      </section>
+
+      <!-- 7. BOTTOM CTA BANNER -->
+      <section class="container">
+        <div class="cta-banner">
+          <div>
+            <span>Layanan Antrean Klinik Digital</span>
+            <h2>Siap Berkunjung Tanpa Antre Lama? Daftar Sekarang</h2>
+          </div>
+          <a href="#buat-janji" class="btn btn-white">Buat Janji Temu</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <div class="footer-top">
+          <a href="#beranda" class="brand-logo" aria-label="AntriSehat">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                <path d="M3.22 12H9.5l1.5-3 2 6 1.5-3h6.28"></path>
+              </svg>
+            </span>
+            <span>ANTRI<span class="brand-accent">SEHAT</span></span>
+          </a>
+
+          <ul class="footer-links">
+            <li><a href="#beranda">Beranda</a></li>
+            <li><a href="#layanan">Layanan</a></li>
+            <li><a href="#dokter">Dokter</a></li>
+            <li><a href="#buat-janji">Janji Temu</a></li>
+            <li><a href="#pantau-antrean">Antrean</a></li>
+            <li><a href="/docs" target="_blank" rel="noopener">Swagger API</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-bottom">
+          <span>&copy; 2026 AntriSehat — Kelompok 3 (IS-07-01) Tugas Besar Komputasi Awan</span>
+          <span>FastAPI &bull; PostgreSQL &bull; Docker &bull; Jenkins CI/CD</span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Native Modal Dialog Tiket Bukti Antrean / Janji Temu -->
+  <dialog id="ticket-dialog" class="ticket-dialog" closedby="any" aria-labelledby="ticket-dialog-title">
+    <div class="ticket-dialog-header">
+      <h1 id="ticket-dialog-title">Tiket Layanan AntriSehat</h1>
+    </div>
+    <div class="ticket-dialog-body">
+      <p id="ticket-subtitle" style="margin: 0; color: var(--ink-500); font-size: 0.92rem;">
+        Pendaftaran Anda telah berhasil tercatat di sistem.
+      </p>
+      <div class="ticket-number-box">
+        <span id="ticket-number-label">Nomor Antrean Anda</span>
+        <strong id="ticket-number-value">#01</strong>
+      </div>
+      <div class="ticket-meta">
+        <div class="ticket-meta-row">
+          <span style="color: var(--ink-500);">Nama Pasien</span>
+          <strong id="ticket-patient-name">-</strong>
+        </div>
+        <div class="ticket-meta-row">
+          <span style="color: var(--ink-500);">Poli Tujuan</span>
+          <strong id="ticket-poli">-</strong>
+        </div>
+        <div class="ticket-meta-row">
+          <span style="color: var(--ink-500);">Tanggal</span>
+          <strong id="ticket-date">-</strong>
+        </div>
+        <div class="ticket-meta-row">
+          <span style="color: var(--ink-500);">Status</span>
+          <strong id="ticket-status" style="color: var(--teal-600);">Menunggu</strong>
+        </div>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-primary" style="width: 100%;" autofocus>Tutup Tiket</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
+
