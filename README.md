@@ -218,7 +218,7 @@ cd AntriSehat_Kelompok3
 ```bash
 # Linux / macOS
 python -m venv venv
-source venv/bin/activate
+source venv/bin/activate.fish
 
 # Windows
 python -m venv venv
