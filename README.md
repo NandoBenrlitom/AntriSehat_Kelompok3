@@ -639,4 +639,27 @@ docker exec -it antrisehat-db psql -U postgres -d antrisehat_db -c "\dt"
 
 ---
 
+---
 
+---
+
+## ☁️ Tugas Besar 2 — Infrastruktur Azure (K05)
+
+Dokumentasi persiapan langganan, pembagian peran, dan kesiapan infrastruktur Microsoft Azure untuk **Tugas Besar 2 Komputasi Awan** (Kelas IS-07-01 — Kelompok 3 / K05).
+
+### 📋 Pembagian Peran & Tanggung Jawab
+
+| Nama | NIM | Peran | Lingkup Utama |
+| :--- | :--- | :--- | :--- |
+| **Veny Etika Dzakiyyah** | `102062400108` | **Cloud Lead** | Langganan *Azure for Students*, Resource Group, IAM, Budget Alert, & dokumentasi kesiapan |
+| **Nanda Pratama Sugiarto** | `102062400019` | **PaaS Engineer** | App Service Plan F1, Web App, GitHub Actions, PostgreSQL Flexible Server B1ms, migrasi & seeder |
+| **Muhammad Haidar Mirza** | `102062400151` | **IaaS Engineer** | VM Ubuntu, SSH, NSG, & deployment Docker Compose dari Docker Hub |
+| **Kurnia Ragil Wulansari** | `102062400047` | **Challenge & Tech Writer** | Tantangan Azure, perbandingan IaaS vs PaaS, estimasi biaya, diagram arsitektur, & laporan PDF |
+
+### ✅ Status Kesiapan Azure
+
+* **Langganan:** *Azure for Students* — pemilik **Veny Etika Dzakiyyah** (`102062400108`), sisa kredit **`$79`**, aktif **`289 hari`** hingga **`21/09/2027`**
+* **Resource Group:** `rg-k05-antrisehat` di region **`Indonesia Central`** dengan tag `kelompok=K05` dan `matakuliah=komputasi-awan`
+* **Akses Tim (IAM):** Nanda, Haidar, dan Wulan di-*assign* sebagai **`Contributor`** (diaktifkan lewat **PIM** saat mulai mengerjakan)
+* **Budget Alert:** `budget-k05-antrisehat` sebesar **`$10/bulan`** (*Monthly*, *Actual* alert di **`50%`** dan **`90%`**)
+* **Rencana VM (IaaS):** `Standard_B1s` / `Standard_B2ats_v2` (Ubuntu)
