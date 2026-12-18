@@ -21,3 +21,6 @@ htmlcov/
 
 ngrok.exe
 *.log
+
+# Azure Functions dideploy secara terpisah
+azure-functions/
