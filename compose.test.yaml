@@ -1,0 +1,59 @@
+services:
+  app:
+    build:
+      context: .
+      target: production
+    image: antrisehat-timer-test:local
+    container_name: antrisehat-test-app
+    ports:
+      - "127.0.0.1:8001:8000"
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - frontend
+      - backend
+
+  scheduler:
+    image: antrisehat-timer-test:local
+    container_name: antrisehat-test-scheduler
+    command: ["python", "scheduler.py"]
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - backend
+    restart: "no"
+    profiles:
+      - manual
+
+  db:
+    image: postgres:15-alpine
+    container_name: antrisehat-test-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend
+
+networks:
+  frontend:
+  backend:
+    internal: true
+
+volumes:
+  pg_data:

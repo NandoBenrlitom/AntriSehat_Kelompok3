@@ -358,13 +358,19 @@ def update_queue_status(queue_id: int, payload: QueueStatusUpdate, db: Session =
     return {"id": queue_id, "status": new_status, "message": "Status antrean diperbarui."}
 
 
-# 9. Endpoint WebUI: Jalankan Reset Antrean Kadaluwarsa (Simulasi Scheduler)
+# 9. Endpoint WebUI: Jalankan Reset Antrean Kadaluwarsa (Timezone WIB)
 @app.post("/api/scheduler/run")
 def trigger_scheduler_cleanup(db: Session = Depends(get_db)):
     res = db.execute(
-        text("UPDATE queues SET status = 'expired' WHERE tanggal < CURRENT_DATE AND status = 'waiting'")
+        text("""
+            UPDATE queues
+            SET status = 'expired'
+            WHERE tanggal < (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+            AND status = 'waiting'
+        """)
     )
     db.commit()
+
     return {
         "message": "Pembersihan antrean kadaluwarsa selesai dijalankan.",
         "updated_rows": res.rowcount,

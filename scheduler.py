@@ -17,11 +17,17 @@ def reset_daily_queues():
                 password=os.getenv("DB_PASSWORD", "rahasia")
             )
             cur = conn.cursor()
-            
-            # Logika reset: Hapus antrean yang lewat dari hari ini, atau ubah statusnya
-            cur.execute("UPDATE queues SET status = 'expired' WHERE tanggal < CURRENT_DATE AND status = 'waiting'")
+
+
+            # Logika reset: Mengubah antrean lama yang masih waiting menjadi expired
+            cur.execute("""
+                UPDATE queues
+                SET status = 'expired'
+                WHERE tanggal < (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+                AND status = 'waiting'
+            """)
             conn.commit()
-            
+
             cur.close()
             conn.close()
             print("Reset antrean selesai. Nomor urut esok hari akan kembali ke 1.")
