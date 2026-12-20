@@ -1,6 +1,16 @@
-from sqlalchemy import Column, Integer, String, Date, Time, ForeignKey, func
+from datetime import datetime, timedelta, timezone
+from sqlalchemy import Column, Integer, String, Date, Time, ForeignKey
 from sqlalchemy.orm import relationship
 from database import Base
+
+
+# WIB (UTC+7) tanpa ketergantungan pada timezone server.
+WIB = timezone(timedelta(hours=7))
+
+
+def tanggal_wib():
+    return datetime.now(WIB).date()
+
 
 class Doctor(Base):
     __tablename__ = "doctors"
@@ -33,7 +43,7 @@ class Queue(Base):
     nama_pasien = Column(String(100), nullable=True, default="Pasien")
     poli = Column(String(50), nullable=True, index=True)
     schedule_id = Column(Integer, ForeignKey("schedules.id"), nullable=True)
-    tanggal = Column(Date, default=func.current_date(), nullable=False)
+    tanggal = Column(Date, default=tanggal_wib, nullable=False)
     nomor_urut = Column(Integer, nullable=False)
     status = Column(String(20), default="waiting") # waiting, called, expired (untuk scheduler)
 
@@ -45,4 +55,4 @@ class Appointment(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     poli = Column(String(50), nullable=False, index=True)
-    tanggal = Column(Date, default=func.current_date(), nullable=False)
+    tanggal = Column(Date, default=tanggal_wib, nullable=False)
