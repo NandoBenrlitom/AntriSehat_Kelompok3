@@ -1,13 +1,13 @@
 from pathlib import Path
 from typing import Optional
-from datetime import time as dt_time
+from datetime import date, time as dt_time
 
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import text
+from sqlalchemy import Date, bindparam, text
 
 from database import engine, Base, get_db, SessionLocal
 import models
@@ -18,6 +18,13 @@ STATIC_DIR.mkdir(exist_ok=True)
 
 DEFAULT_POLIS = ["Umum", "Gigi", "Anak", "Penyakit Dalam"]
 MAX_QUOTA_PER_POLI = 30
+
+
+def sql_wib(statement: str, tanggal: date):
+    """Gunakan parameter tanggal bertipe Date untuk PostgreSQL dan SQLite."""
+    return text(statement).bindparams(
+        bindparam("tanggal_wib", value=tanggal, type_=Date)
+    )
 
 # Membuat tabel secara otomatis jika belum ada (abaikan jika DB belum siap/mode testing)
 try:
@@ -117,31 +124,33 @@ def health_check():
 # 2. Endpoint: Buat Janji Temu (Validasi Kuota Maksimal 30 + Terbitkan Nomor Antrean)
 @app.post("/appointments")
 def create_appointment(poli: str, nama_pasien: str = "Pasien", db: Session = Depends(get_db)):
+    tanggal_hari_ini = models.tanggal_wib()
     clean_poli = poli.strip()
     clean_name = nama_pasien.strip() or "Pasien"
     if not clean_poli:
         raise HTTPException(status_code=400, detail="Nama poli wajib diisi.")
 
-    query = text("SELECT COUNT(*) FROM appointments WHERE poli = :poli AND tanggal = CURRENT_DATE")
+    query = sql_wib("SELECT COUNT(*) FROM appointments WHERE poli = :poli AND tanggal = :tanggal_wib", tanggal_hari_ini)
     result = db.execute(query, {"poli": clean_poli}).scalar() or 0
 
     if result >= MAX_QUOTA_PER_POLI:
         raise HTTPException(status_code=400, detail="Kuota dokter penuh (Maksimal 30 pasien/sesi).")
 
-    db.execute(text("INSERT INTO appointments (poli, tanggal) VALUES (:poli, CURRENT_DATE)"), {"poli": clean_poli})
+    db.execute(sql_wib("INSERT INTO appointments (poli, tanggal) VALUES (:poli, :tanggal_wib)", tanggal_hari_ini), {"poli": clean_poli})
 
     last_queue = (
         db.execute(
-            text("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = CURRENT_DATE"),
+            sql_wib("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = :tanggal_wib", tanggal_hari_ini),
             {"poli": clean_poli},
         ).scalar()
         or 0
     )
     new_queue = last_queue + 1
     db.execute(
-        text(
+        sql_wib(
             "INSERT INTO queues (poli, nama_pasien, nomor_urut, tanggal, status) "
-            "VALUES (:poli, :nama_pasien, :nomor_urut, CURRENT_DATE, 'waiting')"
+            "VALUES (:poli, :nama_pasien, :nomor_urut, :tanggal_wib, 'waiting')",
+            tanggal_hari_ini,
         ),
         {"poli": clean_poli, "nama_pasien": clean_name, "nomor_urut": new_queue},
     )
@@ -160,18 +169,20 @@ def create_appointment(poli: str, nama_pasien: str = "Pasien", db: Session = Dep
 # 3. Endpoint: Ambil Nomor Antrean Berurutan
 @app.post("/queues")
 def get_queue_number(poli: str, nama_pasien: str = "Pasien", db: Session = Depends(get_db)):
+    tanggal_hari_ini = models.tanggal_wib()
     clean_poli = poli.strip()
     clean_name = nama_pasien.strip() or "Pasien"
     if not clean_poli:
         raise HTTPException(status_code=400, detail="Nama poli wajib diisi.")
 
-    query = text("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = CURRENT_DATE")
+    query = sql_wib("SELECT COALESCE(MAX(nomor_urut), 0) FROM queues WHERE poli = :poli AND tanggal = :tanggal_wib", tanggal_hari_ini)
     last_queue = db.execute(query, {"poli": clean_poli}).scalar() or 0
 
     new_queue = last_queue + 1
-    insert_query = text(
+    insert_query = sql_wib(
         "INSERT INTO queues (poli, nama_pasien, nomor_urut, tanggal, status) "
-        "VALUES (:poli, :nama_pasien, :nomor_urut, CURRENT_DATE, 'waiting')"
+        "VALUES (:poli, :nama_pasien, :nomor_urut, :tanggal_wib, 'waiting')",
+        tanggal_hari_ini,
     )
     db.execute(insert_query, {"poli": clean_poli, "nama_pasien": clean_name, "nomor_urut": new_queue})
     db.commit()
@@ -228,18 +239,20 @@ def login_webui(payload: LoginRequest):
 # 5. Endpoint WebUI: Ringkasan Dashboard & Kuota Per Poli
 @app.get("/api/dashboard")
 def get_dashboard(db: Session = Depends(get_db)):
+    tanggal_hari_ini = models.tanggal_wib()
     seed_initial_doctors(db)
 
     appt_rows = db.execute(
-        text("SELECT poli, COUNT(*) AS cnt FROM appointments WHERE tanggal = CURRENT_DATE GROUP BY poli")
+        sql_wib("SELECT poli, COUNT(*) AS cnt FROM appointments WHERE tanggal = :tanggal_wib GROUP BY poli", tanggal_hari_ini)
     ).fetchall()
     appt_map = {row[0]: int(row[1]) for row in appt_rows if row[0]}
 
     queue_rows = db.execute(
-        text(
+        sql_wib(
             "SELECT poli, COALESCE(MAX(nomor_urut), 0) AS max_no, "
             "SUM(CASE WHEN status = 'waiting' THEN 1 ELSE 0 END) AS waiting_cnt "
-            "FROM queues WHERE tanggal = CURRENT_DATE GROUP BY poli"
+            "FROM queues WHERE tanggal = :tanggal_wib GROUP BY poli",
+            tanggal_hari_ini,
         )
     ).fetchall()
     queue_map = {row[0]: {"max_no": int(row[1] or 0), "waiting": int(row[2] or 0)} for row in queue_rows if row[0]}
@@ -308,21 +321,24 @@ def list_doctors(db: Session = Depends(get_db)):
 # 7. Endpoint WebUI: Daftar Antrean Hari Ini
 @app.get("/api/queues")
 def list_queues(poli: Optional[str] = None, db: Session = Depends(get_db)):
+    tanggal_hari_ini = models.tanggal_wib()
     if poli and poli.strip():
         rows = db.execute(
-            text(
+            sql_wib(
                 "SELECT id, COALESCE(nama_pasien, 'Pasien'), poli, nomor_urut, tanggal, status "
-                "FROM queues WHERE tanggal = CURRENT_DATE AND poli = :poli "
-                "ORDER BY id DESC LIMIT 50"
+                "FROM queues WHERE tanggal = :tanggal_wib AND poli = :poli "
+                "ORDER BY id DESC LIMIT 50",
+                tanggal_hari_ini,
             ),
             {"poli": poli.strip()},
         ).fetchall()
     else:
         rows = db.execute(
-            text(
+            sql_wib(
                 "SELECT id, COALESCE(nama_pasien, 'Pasien'), poli, nomor_urut, tanggal, status "
-                "FROM queues WHERE tanggal = CURRENT_DATE "
-                "ORDER BY id DESC LIMIT 50"
+                "FROM queues WHERE tanggal = :tanggal_wib "
+                "ORDER BY id DESC LIMIT 50",
+                tanggal_hari_ini,
             )
         ).fetchall()
 
@@ -361,13 +377,14 @@ def update_queue_status(queue_id: int, payload: QueueStatusUpdate, db: Session =
 # 9. Endpoint WebUI: Jalankan Reset Antrean Kadaluwarsa (Timezone WIB)
 @app.post("/api/scheduler/run")
 def trigger_scheduler_cleanup(db: Session = Depends(get_db)):
+    tanggal_hari_ini = models.tanggal_wib()
     res = db.execute(
-        text("""
+        sql_wib("""
             UPDATE queues
             SET status = 'expired'
-            WHERE tanggal < (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+            WHERE tanggal < :tanggal_wib
             AND status = 'waiting'
-        """)
+        """, tanggal_hari_ini)
     )
     db.commit()
 
